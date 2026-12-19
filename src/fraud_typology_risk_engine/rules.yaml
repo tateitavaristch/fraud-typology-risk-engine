@@ -1,0 +1,280 @@
+# Regras do motor de risco por tipologia de fraude.
+#
+# Cada regra cita a tipologia documentada, o relatório público que a
+# fundamenta, o ano e a URL oficial. Os pesos (points) são heurísticos e
+# transparentes: foram calibrados a partir das participações públicas das
+# tipologias nos relatórios, mas NÃO representam probabilidade de fraude.
+# Score alto significa "merece revisão humana", nunca veredito.
+#
+# Fontes (páginas públicas oficiais da Sumsub):
+# - IFR 2025-2026: https://sumsub.com/fraud-report-2025/
+# - IFR 2024:      https://sumsub.com/fraud-report-2024/
+# - iGaming 2025:  https://sumsub.com/igaming-report-2025/
+# - AML guide:     https://sumsub.com/blog/crypto-aml-guide/
+# - TM guide:      https://sumsub.com/blog/how-to-handle-transaction-monitoring/
+
+# Prior por setor: taxa pública de fraude de identidade do setor (IFR
+# 2025-2026) convertida em pontos-base (taxa x 2, arredondado). Setores sem
+# taxa pública mapeada usam a taxa global de 2,2% como prior.
+sector_priors:
+  online_media_dating: {rate_percent: 6.3, source: "Identity Fraud Report 2025-2026"}
+  financial_services: {rate_percent: 2.7, source: "Identity Fraud Report 2025-2026"}
+  crypto: {rate_percent: 2.2, source: "Identity Fraud Report 2025-2026"}
+  professional_services: {rate_percent: 1.6, source: "Identity Fraud Report 2025-2026"}
+  video_games: {rate_percent: 1.6, source: "Identity Fraud Report 2025-2026"}
+  igaming: {rate_percent: 1.39, source: "State of Identity Verification in the iGaming Industry 2025"}
+default_prior: {rate_percent: 2.2, source: "Identity Fraud Report 2025-2026 (taxa global)"}
+
+# Bônus de sofisticação: ataques em múltiplas etapas subiram de 10% (2024)
+# para 28% (2025) de toda a fraude de identidade (IFR 2025-2026). Quando
+# três ou mais tipologias distintas disparam no mesmo caso, o padrão se
+# parece com ataque combinado e recebe pontos extras.
+multi_typology_bonus:
+  min_distinct_typologies: 3
+  points: 10
+  typology: "Fraude sofisticada em múltiplas etapas"
+  source_report: "Identity Fraud Report 2025-2026"
+  source_year: 2025
+  source_url: "https://sumsub.com/fraud-report-2025/"
+  explanation: "Três ou mais tipologias distintas no mesmo caso sugerem ataque combinado em múltiplas etapas, cuja parcela subiu de 10% para 28% da fraude de identidade entre 2024 e 2025."
+
+rules:
+  - id: synthetic-identity-fresh-contacts
+    typology: "Identidade sintética"
+    party: first
+    points: 18
+    conditions:
+      - {field: email_age_days, op: lt, value: 7}
+      - {field: phone_age_days, op: lt, value: 7}
+    source_report: "Identity Fraud Report 2025-2026"
+    source_year: 2025
+    source_url: "https://sumsub.com/fraud-report-2025/"
+    explanation: "E-mail e telefone criados há menos de 7 dias: identidade sintética é a tipologia de primeira parte mais comum (21% da fraude de primeira parte) e costuma estrear contatos novos."
+    legitimate_explanations: "Usuário legítimo que trocou de e-mail e número recentemente."
+
+  - id: synthetic-identity-data-inconsistency
+    typology: "Identidade sintética"
+    party: first
+    points: 14
+    conditions:
+      - {field: identity_data_inconsistencies, op: gte, value: 2}
+    source_report: "Identity Fraud Report 2025-2026"
+    source_year: 2025
+    source_url: "https://sumsub.com/fraud-report-2025/"
+    explanation: "Duas ou mais inconsistências entre os dados de identidade apresentados e as fontes de conferência sugerem identidade montada a partir de fragmentos."
+    legitimate_explanations: "Erro de digitação, mudança de nome/endereço não atualizada nas bases."
+
+  - id: deepfake-liveness-face-mismatch
+    typology: "Deepfake"
+    party: first
+    points: 20
+    conditions:
+      - {field: liveness_failures, op: gte, value: 2}
+      - {field: face_match_score, op: lt, value: 0.6}
+    source_report: "Identity Fraud Report 2025-2026"
+    source_year: 2025
+    source_url: "https://sumsub.com/fraud-report-2025/"
+    explanation: "Falhas repetidas de prova de vida com baixa similaridade facial: deepfakes são 11% da fraude de primeira parte e cresceram fortemente nos relatórios recentes."
+    legitimate_explanations: "Câmera de baixa qualidade, iluminação ruim, mudança de aparência."
+
+  - id: ai-forged-document-signals
+    typology: "Forja documental assistida por IA"
+    party: first
+    points: 20
+    conditions:
+      - {field: document_ai_forgery_signals, op: gte, value: 2}
+    source_report: "Identity Fraud Report 2025-2026"
+    source_year: 2025
+    source_url: "https://sumsub.com/fraud-report-2025/"
+    explanation: "Dois ou mais sinais de forja assistida por IA no documento: essa categoria saiu de 0% para 2% dos documentos falsos em 2025 e 78% dos operadores de iGaming relataram crescimento de documentos falsos gerados por IA."
+    legitimate_explanations: "Documento legítimo fotografado com compressão forte ou reflexo."
+
+  - id: forged-document-tampering
+    typology: "Documento forjado"
+    party: first
+    points: 18
+    conditions:
+      - {field: document_tampering_signals, op: gte, value: 2}
+    source_report: "Identity Fraud Report 2024"
+    source_year: 2024
+    source_url: "https://sumsub.com/fraud-report-2024/"
+    explanation: "Sinais de adulteração documental: documentos forjados foram 50% das tentativas de fraude em 2024; carteira de identidade responde por 72% dos documentos forjados."
+    legitimate_explanations: "Documento desgastado, foto torta ou com sombra sobre campos."
+
+  - id: id-card-document-prior
+    typology: "Documento forjado"
+    party: first
+    points: 4
+    conditions:
+      - {field: document_type, op: eq, value: id_card}
+      - {field: document_tampering_signals, op: gte, value: 1}
+    source_report: "Identity Fraud Report 2025-2026"
+    source_year: 2025
+    source_url: "https://sumsub.com/fraud-report-2025/"
+    explanation: "Carteira de identidade com ao menos um sinal de adulteração: esse tipo responde por 72% dos documentos forjados documentados."
+    legitimate_explanations: "Sinal isolado pode ser artefato de captura."
+
+  - id: account-takeover-pattern
+    typology: "Tomada de conta (ATO)"
+    party: third
+    points: 20
+    conditions:
+      - {field: new_device, op: eq, value: true}
+      - {field: password_resets_last_day, op: gte, value: 2}
+      - {field: geo_mismatch, op: eq, value: true}
+    source_report: "Identity Fraud Report 2025-2026"
+    source_year: 2025
+    source_url: "https://sumsub.com/fraud-report-2025/"
+    explanation: "Dispositivo novo, redefinições repetidas de senha e geografia incompatível com o histórico: tomada de conta é 19% da fraude de terceira parte e cresceu 250% entre 2023 e 2024."
+    legitimate_explanations: "Troca de aparelho durante viagem com esquecimento de senha."
+
+  - id: card-testing-velocity
+    typology: "Teste de cartão"
+    party: third
+    points: 16
+    conditions:
+      - {field: small_transactions_last_hour, op: gte, value: 5}
+    source_report: "Identity Fraud Report 2025-2026"
+    source_year: 2025
+    source_url: "https://sumsub.com/fraud-report-2025/"
+    explanation: "Sequência de transações pequenas em curto período, padrão clássico de teste de cartão roubado; teste de cartão é 17% da fraude de terceira parte."
+    legitimate_explanations: "Compras pequenas legítimas em sequência, assinaturas de baixo valor."
+
+  - id: bot-velocity-emulator
+    typology: "Ataque de bots"
+    party: third
+    points: 16
+    conditions:
+      - {field: attempts_last_hour, op: gte, value: 20}
+      - {field: device_emulator, op: eq, value: true}
+    source_report: "Identity Fraud Report 2025-2026"
+    source_year: 2025
+    source_url: "https://sumsub.com/fraud-report-2025/"
+    explanation: "Velocidade de tentativas incompatível com uso humano a partir de emulador: ataques de bots são 12% da fraude de terceira parte."
+    legitimate_explanations: "Teste automatizado autorizado, QA interno."
+
+  - id: money-mule-fast-in-out
+    typology: "Mula de dinheiro"
+    party: first
+    points: 18
+    conditions:
+      - {field: account_age_days, op: lt, value: 7}
+      - {field: deposit_withdrawal_minutes, op: lt, value: 60}
+    source_report: "Identity Fraud Report 2025-2026"
+    source_year: 2025
+    source_url: "https://sumsub.com/fraud-report-2025/"
+    explanation: "Conta recém-criada com depósito e saque em menos de uma hora: mulas de dinheiro são 11% da fraude de primeira parte e o padrão entra/sai rápido é red flag clássica de monitoramento transacional (FATF, citada nos guias Sumsub)."
+    legitimate_explanations: "Usuário que depositou por engano e sacou de volta."
+
+  - id: bonus-abuse-multi-account
+    typology: "Abuso de bônus / multi-conta"
+    party: first
+    points: 14
+    conditions:
+      - {field: bonus_claims, op: gte, value: 3}
+      - {field: ip_shared_accounts, op: gte, value: 3}
+    source_report: "State of Identity Verification in the iGaming Industry 2025"
+    source_year: 2025
+    source_url: "https://sumsub.com/igaming-report-2025/"
+    explanation: "Resgates repetidos de bônus a partir de IP compartilhado por várias contas: abuso de bônus é citado por 63,8% dos operadores de iGaming como ameaça principal."
+    legitimate_explanations: "Família ou república compartilhando a mesma rede."
+
+  - id: chargeback-abuse-history
+    typology: "Abuso de chargeback"
+    party: first
+    points: 12
+    conditions:
+      - {field: chargebacks, op: gte, value: 2}
+    source_report: "Identity Fraud Report 2025-2026"
+    source_year: 2025
+    source_url: "https://sumsub.com/fraud-report-2025/"
+    explanation: "Histórico de chargebacks repetidos: abuso de chargeback é 16% da fraude de primeira parte."
+    legitimate_explanations: "Cobranças indevidas reais contestadas de boa-fé."
+
+  - id: application-fraud-inconsistency
+    typology: "Fraude de aplicação"
+    party: first
+    points: 12
+    conditions:
+      - {field: application_inconsistencies, op: gte, value: 2}
+    source_report: "Identity Fraud Report 2025-2026"
+    source_year: 2025
+    source_url: "https://sumsub.com/fraud-report-2025/"
+    explanation: "Inconsistências repetidas nos dados da aplicação (renda, vínculo, endereço): fraude de aplicação é 14% da fraude de primeira parte."
+    legitimate_explanations: "Informação desatualizada ou erro de preenchimento."
+
+  - id: social-engineering-remote-access
+    typology: "Engenharia social"
+    party: third
+    points: 16
+    conditions:
+      - {field: remote_access_session, op: eq, value: true}
+    source_report: "Identity Fraud Report 2025-2026"
+    source_year: 2025
+    source_url: "https://sumsub.com/fraud-report-2025/"
+    explanation: "Sessão assistida por ferramenta de acesso remoto durante a verificação/transação: engenharia social é 16% da fraude de terceira parte e a vítima costuma ser guiada pelo golpista."
+    legitimate_explanations: "Suporte técnico legítimo solicitado pelo próprio usuário."
+
+  - id: identity-theft-reused-document
+    typology: "Roubo de identidade"
+    party: third
+    points: 18
+    conditions:
+      - {field: document_reused_attempts, op: gte, value: 3}
+    source_report: "Identity Fraud Report 2025-2026"
+    source_year: 2025
+    source_url: "https://sumsub.com/fraud-report-2025/"
+    explanation: "Mesmo documento apresentado em três ou mais tentativas distintas: roubo de identidade é a maior tipologia de terceira parte (28%)."
+    legitimate_explanations: "Usuário legítimo tentando concluir a verificação após falhas técnicas."
+
+  - id: post-kyc-velocity-spike
+    typology: "Fraude pós-KYC"
+    party: third
+    points: 14
+    conditions:
+      - {field: account_age_days, op: gte, value: 30}
+      - {field: transactions_last_hour, op: gte, value: 10}
+    source_report: "Identity Fraud Report 2024"
+    source_year: 2024
+    source_url: "https://sumsub.com/fraud-report-2024/"
+    explanation: "Conta antiga com pico súbito de atividade: 76% das tentativas de fraude acontecem depois do KYC, durante a atividade do usuário, e não no onboarding."
+    legitimate_explanations: "Uso legítimo intenso em data específica (promoção, vencimento)."
+
+  - id: night-attack-window
+    typology: "Sinal comportamental — horário de ataque"
+    party: third
+    points: 6
+    conditions:
+      - {field: hour, op: gte, value: 4}
+      - {field: hour, op: lt, value: 8}
+      - {field: account_age_days, op: lt, value: 7}
+    source_report: "State of Identity Verification in the iGaming Industry 2025"
+    source_year: 2025
+    source_url: "https://sumsub.com/igaming-report-2025/"
+    explanation: "Conta nova ativa entre 4h e 8h: fraudadores preferem essa janela, enquanto usuários legítimos se registram por volta das 18h (dados de iGaming; sinal fraco e contextual)."
+    legitimate_explanations: "Trabalho noturno, fuso diferente, insônia. Sinal nunca deve decidir sozinho."
+
+  - id: deposit-stage-attack
+    typology: "Sinal comportamental — etapa da jornada"
+    party: third
+    points: 6
+    conditions:
+      - {field: journey_stage, op: eq, value: deposit}
+      - {field: attempts_last_day, op: gte, value: 5}
+    source_report: "State of Identity Verification in the iGaming Industry 2025"
+    source_year: 2025
+    source_url: "https://sumsub.com/igaming-report-2025/"
+    explanation: "Tentativas repetidas na etapa de depósito: é a etapa mais atacada segundo 41,9% dos operadores de iGaming."
+    legitimate_explanations: "Falhas de pagamento legítimas com novas tentativas."
+
+  - id: shared-infrastructure-network
+    typology: "Rede fraudulenta / infraestrutura compartilhada"
+    party: third
+    points: 14
+    conditions:
+      - {field: device_fingerprint_reused_count, op: gte, value: 5}
+    source_report: "Identity Fraud Report 2024"
+    source_year: 2024
+    source_url: "https://sumsub.com/fraud-report-2024/"
+    explanation: "Mesma impressão digital de dispositivo associada a cinco ou mais identidades: redes fraudulentas foram 4% das tentativas em 2024 e o mesmo IP/dispositivo em várias contas é red flag de monitoramento (FATF)."
+    legitimate_explanations: "Computador compartilhado, lan house, rede corporativa."

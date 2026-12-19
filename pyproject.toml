@@ -1,0 +1,21 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "fraud-typology-risk-engine"
+version = "0.1.0"
+description = "Explainable rule-based identity-fraud risk scoring from public fraud typologies"
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+dependencies = ["PyYAML>=6.0"]
+
+[project.scripts]
+fraud-typology-risk-engine = "fraud_typology_risk_engine.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+fraud_typology_risk_engine = ["rules.yaml"]
