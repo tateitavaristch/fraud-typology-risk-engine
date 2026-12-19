@@ -16,15 +16,153 @@ aplicado, evidência, explicações legítimas possíveis e fonte do peso.
 > with sources. Defensive and educational tool: heuristic weights, no
 > detection promise, synthetic data only, human review always.
 
-## O que este projeto prova
+## O contexto: o que os relatórios da Sumsub mostram
 
-Transformar taxonomia de fraude documentada em sistema de decisão auditável
-— o oposto de caixa-preta. Cada regra vive em YAML versionado
-(`src/fraud_typology_risk_engine/rules.yaml`), cita relatório, ano e URL, e
-pode ser lida, contestada e recalibrada por qualquer pessoa. É a espinha
-dorsal de uma série de ferramentas defensivas: os mesmos padrões de regra,
-evidência e explicação legítima serão reaproveitados em detecção sobre dados
-públicos brasileiros (contratações públicas, método GovHub).
+A Sumsub é uma empresa que verifica identidade para outras empresas: quando
+você abre conta num banco digital, numa corretora de cripto ou numa casa de
+apostas e o aplicativo pede foto do documento e selfie, é uma empresa como
+ela que confere se o documento é verdadeiro, se o rosto bate e se a pessoa
+está viva. Como ela faz milhões dessas verificações, ela enxerga, do lado
+de dentro, como os fraudadores atacam — e publica relatórios anuais com o
+que viu. A história que esses relatórios contam:
+
+- **Até 2024, "democratização" da fraude.** A taxa global de fraude de
+  identidade mais que dobrou em três anos — de 1,1% (2021) para 2,6% (2024)
+  das verificações — porque atacar ficou barato: kits prontos de
+  *fraud-as-a-service* colocaram o golpe ao alcance de qualquer um.
+  Documentos forjados eram 50% das tentativas e os deepfakes cresceram 4x
+  em um ano.
+- **Em 2025, a "virada da sofisticação".** A taxa estabilizou num patamar
+  alto (2,2%), mas o ataque ficou profissional e combinado: a fraude
+  sofisticada cresceu 180%, os ataques em múltiplas etapas (identidade
+  sintética + deepfake + engenharia social + manipulação de dispositivo)
+  subiram de 10% para 28% de toda a fraude de identidade, e a forja
+  documental assistida por IA apareceu do nada — de 0% para 2% dos
+  documentos falsos.
+- **76% da fraude acontece depois da abertura da conta**, durante o uso
+  normal — não no cadastro. Verificar na entrada não basta; é preciso
+  monitoramento contínuo.
+- **O Brasil é ponto quente de deepfake:** taxa 5x a dos EUA e 10x a da
+  Alemanha no início de 2025, pico que o relatório de iGaming associa à
+  transição regulatória brasileira das apostas.
+- Os setores menos regulados são os mais atacados (mídia online e dating,
+  6,3% em 2025; serviços financeiros, 2,7%; cripto, 2,2%), e fraudadores
+  preferem atacar entre 4h e 8h da manhã, quando as equipes de compliance
+  estão offline.
+
+Dois conceitos organizam o mapa de ataques: **fraude de primeira parte** —
+quem se verifica é o próprio fraudador (identidade sintética, deepfake,
+abuso de bônus) — e **fraude de terceira parte** — um atacante externo se
+passa por uma pessoa real ou invade a conta dela (roubo de identidade,
+tomada de conta, teste de cartão).
+
+A síntese completa de cada relatório usado — Identity Fraud Report
+2025–2026 e 2024, Crypto Industry Report 2025, iGaming 2025, APAC 2024 e
+os guias KYC/AML — está em
+[docs/sinteses-sumsub.md](docs/sinteses-sumsub.md).
+
+## O que este repositório faz com isso
+
+Pega esse mapa de tipos de ataque e transforma em um programa simples e
+transparente: **19 regras** em YAML versionado
+(`src/fraud_typology_risk_engine/rules.yaml`), cada uma citando tipologia,
+relatório, ano e URL. O motor recebe um caso inventado (sintético, nenhum
+dado real) descrito por sinais — idade de e-mail e telefone, falhas de
+prova de vida, similaridade facial, sinais de adulteração no documento,
+horário, etapa da jornada — e devolve score de 0 a 100, faixa de risco
+(baixo / moderado / alto / crítico), recomendação de revisão e a explicação
+de cada ponto, incluindo **explicações legítimas possíveis**. Score alto
+significa "merece um humano olhar", nunca "é fraude".
+
+É a taxonomia dos relatórios virando sistema de decisão auditável — o
+oposto de caixa-preta: cada regra pode ser lida, contestada e recalibrada
+por qualquer pessoa. Os mesmos padrões de regra, evidência e explicação
+legítima serão reaproveitados em detecção sobre dados públicos brasileiros
+(contratações públicas, método GovHub).
+
+## Glossário curto das tipologias
+
+- **Identidade sintética** (primeira parte, 21% em 2025) — o fraudador
+  monta uma pessoa que não existe, misturando dados reais vazados com dados
+  inventados. Não há vítima para reclamar. Sinais: e-mail e telefone
+  criados há poucos dias, inconsistências nos dados.
+- **Deepfake** (primeira parte, 11%) — rosto gerado por IA para passar na
+  selfie e na prova de vida. Sinais: falhas repetidas de prova de vida,
+  baixa similaridade com a foto do documento.
+- **Documento forjado / forja por IA** (50% das tentativas em 2024; forja
+  por IA, 2% dos falsos em 2025) — carteira de identidade é o alvo
+  principal (72% dos falsos). Sinais: adulteração digital, metadados
+  inconsistentes.
+- **Roubo de identidade** (terceira parte, 28% — a maior) — atacante usa
+  documento real de uma vítima para abrir contas em nome dela. Sinal:
+  mesmo documento em muitas tentativas distintas.
+- **Tomada de conta (ATO)** (terceira parte, 19%; +250% em 2024) — invasão
+  de conta existente com senha vazada. Sinais: dispositivo novo,
+  redefinições repetidas de senha, geografia incompatível, tudo junto.
+- **Teste de cartão** (terceira parte, 17%) — compras minúsculas em rajada
+  para descobrir quais cartões roubados ainda funcionam.
+- **Engenharia social** (terceira parte, 16%) — o golpista manipula a
+  própria vítima, como no golpe do falso funcionário do banco. Sinal:
+  sessão de acesso remoto ativa durante a operação.
+- **Bots** (terceira parte, 12%) — cadastros e logins automatizados em
+  velocidade impossível para um humano, muitas vezes de emuladores.
+- **Mula de dinheiro** (primeira parte, 11%) — conta real emprestada para
+  receber e repassar dinheiro criminoso. Sinal: conta nova com depósito e
+  saque em minutos.
+- **Abuso de chargeback** (16%), **fraude de aplicação** (14%), **abuso de
+  bônus / multi-conta** (iGaming) e **rede fraudulenta** (4% em 2024)
+  completam o mapa. O glossário completo, com exemplo de ataque e de
+  detecção de cada tipologia, está em
+  [docs/sinteses-sumsub.md](docs/sinteses-sumsub.md#2-glossário-das-tipologias).
+
+## Como o motor pontua
+
+- **Prior por setor:** todo caso começa com a taxa pública de fraude do
+  setor convertida em pontos (taxa × 2). Serviços financeiros 2,7% → 5
+  pontos; mídia/dating 6,3% → 13; cripto 2,2% → 4; iGaming 1,39% → 3.
+- **Pontos das regras:** heurísticos e declarados como tal. Tipologias com
+  maior participação e sinais mais específicos valem mais (deepfake e ATO,
+  20); sinais comportamentais fracos valem pouco (horário e etapa da
+  jornada, 6) e nunca decidem sozinhos. Não é probabilidade calibrada — o
+  score serve para ordenar uma fila de revisão humana.
+- **Bônus de ataque combinado (+10):** quando 3+ tipologias distintas
+  disparam no mesmo caso. É a tradução direta da "virada da sofisticação":
+  ataques em múltiplas etapas foram de 10% para 28% da fraude.
+
+O mapa regra a regra, com a derivação dos pesos, está em
+[docs/tipologias-e-fontes.md](docs/tipologias-e-fontes.md).
+
+## Dois exemplos narrados
+
+**Caso legítimo típico — score 5/100, baixo.** Uma pessoa abre conta num
+serviço financeiro às 18h, horário típico de usuário legítimo. E-mail e
+telefone têm 900 dias, documento sem sinais de adulteração, prova de vida
+aprovada de primeira com similaridade facial de 0,95, uma única tentativa,
+dispositivo conhecido. O motor soma só os 5 pontos-base do setor e nenhuma
+regra dispara. É o esperado para a imensa maioria dos casos: com taxa de
+fraude de 2,7% no setor, 97,3% das verificações são legítimas.
+
+**Ataque combinado sintético + deepfake — score 93/100, crítico.** Às 5h da
+manhã, alguém tenta abrir conta com e-mail e telefone criados ontem, duas
+inconsistências nos dados de identidade, documento com dois sinais de
+forja assistida por IA, duas falhas de prova de vida e similaridade facial
+de apenas 0,5:
+
+| Passo | Pontos |
+|---|---|
+| Pontos-base do setor (serviços financeiros) | +5 |
+| E-mail e telefone novos → identidade sintética | +18 |
+| Inconsistências de dados → identidade sintética | +14 |
+| Falhas de prova de vida + rosto que não bate → deepfake | +20 |
+| Sinais de forja por IA no documento | +20 |
+| Conta nova ativa entre 4h e 8h → sinal comportamental | +6 |
+| Três tipologias distintas → bônus de ataque combinado | +10 |
+| **Total** | **93/100, crítico** |
+
+Nenhum sinal sozinho condenaria o caso; é a **combinação** que conta a
+história — exatamente o padrão que o relatório 2025–2026 diz estar
+crescendo. E cada ponto vem explicado, com a fonte e com a explicação
+legítima possível (câmera ruim, iluminação, troca recente de número).
 
 ## Como rodar
 
@@ -81,7 +219,7 @@ src/fraud_typology_risk_engine/
   cli.py       # CLI (score, rules)
 examples/      # gerador determinístico + 36 casos sintéticos (JSON/CSV)
 tests/         # testes automatizados de regras, score e relatórios
-docs/          # mapa de tipologias, dados públicos e fontes
+docs/          # sínteses dos relatórios, mapa de tipologias e fontes
 ```
 
 ## Limites declarados
@@ -91,16 +229,29 @@ docs/          # mapa de tipologias, dados públicos e fontes
 - **Sem promessa de detecção.** Pesos heurísticos derivados de participações
   públicas; o score não é probabilidade de fraude nem veredito sobre uma
   pessoa. Uso real exige validação com dados próprios, medição de falso
-  positivo/negativo e revisão humana.
+  positivo/negativo e revisão humana. O motor não analisa documento, rosto
+  ou transação de verdade: recebe sinais já extraídos por outros sistemas
+  (ou inventados, nos exemplos) e aplica regras.
+- **Viés de amostra de um fornecedor.** Os números vêm da base de
+  verificações da Sumsub — clientes, setores e países onde ela opera, e as
+  tentativas que os sistemas dela detectaram. Não são estatísticas
+  nacionais nem do mercado inteiro, e relatório de fornecedor é também
+  material comercial: as teses ("democratização", "sofisticação") são
+  enquadramentos dela. Participação numa tipologia não é probabilidade de
+  um caso específico ser fraudulento.
 - **Só dados sintéticos.** Nenhum dado pessoal real entra ou sai daqui; os
-  exemplos são gerados com seed fixa.
+  exemplos são gerados com seed fixa. Dados sintéticos provam
+  funcionamento, não eficácia contra fraudadores reais.
 - **Atribuição.** Fatos e números dos relatórios Sumsub são citados com
-  fonte, ano e link (ver `docs/tipologias-e-fontes.md`); textos, gráficos e
-  imagens não são copiados. Dados-fonte pertencem à Sumsub e vêm de páginas
-  públicas. Este projeto não é afiliado à Sumsub.
+  fonte, ano e link (ver [docs/sinteses-sumsub.md](docs/sinteses-sumsub.md)
+  e [docs/tipologias-e-fontes.md](docs/tipologias-e-fontes.md)); textos,
+  gráficos e imagens não são copiados. Dados-fonte pertencem à Sumsub e
+  vêm de páginas públicas. Este projeto não é afiliado à Sumsub.
 - Sinais comportamentais fracos (horário, etapa da jornada) têm peso baixo e
-  nunca devem decidir sozinhos — o relatório sempre lista explicações
-  legítimas possíveis para cada regra disparada.
+  nunca devem decidir sozinhos — descrevem também trabalhador noturno e
+  família dividindo rede. O relatório sempre lista explicações legítimas
+  possíveis para cada regra disparada: o desenho é triagem com humano no
+  circuito, nunca bloqueio automático.
 
 ## Licença
 
