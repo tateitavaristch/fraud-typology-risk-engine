@@ -129,13 +129,13 @@ Para cada uma: o que é, como o ataque acontece e como costuma ser detectado.
 
 ### 3.1 O que o motor recebe e o que devolve
 
-**Recebe:** um caso sintético (inventado, nenhum dado real) descrito por sinais — setor, tipo de documento, horário, idade de e-mail/telefone/conta, falhas de prova de vida, similaridade facial, sinais de adulteração no documento, velocidade de tentativas, dispositivo, etapa da jornada etc. São 36 casos de exemplo no repositório.
+**Recebe:** um caso sintético (inventado, nenhum dado real) descrito por sinais — setor, tipo de documento, horário, idade de e-mail/telefone/conta, falhas de prova de vida, similaridade facial, sinais de adulteração no documento, velocidade de tentativas, dispositivo, etapa da jornada etc. São 41 casos de exemplo no repositório.
 
 **Devolve:** score de 0 a 100, faixa de risco (baixo / moderado / alto / crítico), recomendação de revisão e, para cada regra disparada: tipologia, pontos, evidência (os sinais exatos), **explicações legítimas possíveis** e a fonte (relatório, ano, URL). Score alto significa "merece um humano olhar", nunca "é fraude".
 
 ### 3.2 Como cada tipologia virou regra
 
-São **19 regras** em arquivo YAML legível (`rules.yaml`), cada uma citando a fonte. Exemplos da tradução:
+São **24 regras** em arquivo YAML legível (`rules.yaml`), cada uma citando a fonte — 19 derivadas dos relatórios Sumsub e 5 da camada de credenciais e sessões, fundamentadas em fontes públicas de defesa (ver [tipologias-e-fontes.md](tipologias-e-fontes.md)). Exemplos da tradução:
 
 | Tipologia (relatório) | Sinal que a regra vigia | Pontos |
 |---|---|---|
@@ -189,7 +189,7 @@ Total: **93/100, faixa crítica**, com recomendação de revisão humana priorit
 - **Participação não é probabilidade.** Dizer que identidade sintética é 21% da fraude de primeira parte não diz qual a chance de um caso específico ser sintético. Os pesos do motor são heurísticos, derivados dessas participações de forma transparente — não calibrados com dados rotulados.
 - **O motor não detecta nada sozinho.** Ele não analisa documento, rosto ou transação de verdade: ele recebe sinais já extraídos por outros sistemas (ou inventados, nos exemplos) e aplica regras. Um detector real exigiria os extratores de sinal, validação com dados próprios, medição de falso positivo/negativo e revisão humana — nada disso está no repositório, e o README declara isso.
 - **Sinais fracos punem gente legítima se mal usados.** Horário da madrugada e IP compartilhado descrevem também trabalhador noturno e família dividindo rede. Por isso esses sinais têm peso baixo e cada regra lista explicações legítimas: o desenho é para triagem com humano no circuito, nunca bloqueio automático.
-- **Dados sintéticos provam funcionamento, não eficácia.** Os 36 casos e os 9 testes mostram que o código faz o que promete e que as regras disparam onde devem. Não dizem nada sobre desempenho contra fraudadores reais.
+- **Dados sintéticos provam funcionamento, não eficácia.** Os 41 casos e os 11 testes mostram que o código faz o que promete e que as regras disparam onde devem. Não dizem nada sobre desempenho contra fraudadores reais.
 
 **Em resumo:** o repositório é uma peça de portfólio educacional e defensiva — demonstra transformar taxonomia pública de fraude em sistema de decisão explicável e auditável, com fontes citadas e limites declarados. Não é produto, não é serviço, não promete detecção e não usa dado real de ninguém.
 

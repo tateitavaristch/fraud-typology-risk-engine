@@ -3,8 +3,10 @@
 Mapa das tipologias usadas pelo motor, com os dados públicos que
 fundamentam cada regra. **Regra de uso:** só entra número com fonte citada;
 fatos e números são citados com atribuição e link, sem copiar textos,
-gráficos ou imagens dos relatórios. Os dados são da base de verificações da
-própria Sumsub — não são estatísticas nacionais nem do mercado inteiro.
+gráficos ou imagens dos relatórios. Os dados Sumsub são da base de
+verificações da própria empresa — não são estatísticas nacionais nem do
+mercado inteiro. A camada de credenciais e sessões (regras mais recentes)
+se apoia apenas em fontes públicas de defesa, listadas abaixo.
 
 ## Relatórios-base (páginas públicas oficiais)
 
@@ -15,6 +17,10 @@ própria Sumsub — não são estatísticas nacionais nem do mercado inteiro.
 | State of Identity Verification in the iGaming Industry | 2025 | https://sumsub.com/igaming-report-2025/ | Abuso de bônus, horário de ataque, etapa de depósito, prior iGaming |
 | Crypto Fraud and AML/CTF Compliance Guide | — | https://sumsub.com/blog/crypto-aml-guide/ | Red flags de monitoramento (mula, entra/sai rápido) |
 | Crypto Transaction Monitoring Guide | — | https://sumsub.com/blog/how-to-handle-transaction-monitoring/ | Red flags FATF citadas: mesmo IP/dispositivo em várias contas |
+| MITRE ATT&CK T1550.004 — Web Session Cookie | 2025 | https://attack.mitre.org/versions/v17/techniques/T1550/004/ | Replay de cookie de sessão roubado contorna parte do MFA; sessão já autenticada |
+| MITRE ATT&CK T1110.004 — Credential Stuffing | 2025 | https://attack.mitre.org/techniques/T1110/004/ | Credenciais de vazamentos de outros serviços testadas por sobreposição/reutilização |
+| CISA/FBI AA25-141B — LummaC2 | 2025 | https://www.cisa.gov/news-events/alerts/2025/05/21/threat-actors-target-us-critical-infrastructure-lummac2-malware | Infostealer exfiltra credenciais, carteiras e detalhes de MFA sem detecção imediata |
+| Relatório público sobre o ataque à C&M Software (Apura, via LACNIC) | 2025 | https://blog.lacnic.net/wp-content/uploads/2025/08/ataque-bilionaario-ao-sistema-financeiro.pdf | Vetor por credenciais legítimas de cliente/fornecedor de integrador do SPB/Pix |
 
 ## Dados públicos usados
 
@@ -40,6 +46,33 @@ própria Sumsub — não são estatísticas nacionais nem do mercado inteiro.
   bônus citado por 63,8%; fraudadores preferem 4h–8h, usuários legítimos
   registram-se por volta das 18h; Brasil com taxa de deepfake 5x a dos EUA
   e 10x a da Alemanha em Q1/2025.
+
+## Camada de credenciais e sessões (o que ela adiciona)
+
+Os relatórios Sumsub enxergam a fraude do ponto de vista da verificação de
+identidade. Eles não cobrem a camada anterior e posterior ao login: de onde
+vêm as credenciais reutilizadas (infostealers, vazamentos), o que acontece
+com a sessão já autenticada (cookie copiado e reutilizado, sessão que
+sobrevive à troca de senha) e o abuso de acessos legítimos de terceiros e
+integrações. Cinco regras cobrem essa camada, sempre como sinais que um
+provedor de identidade ou uma plataforma poderia emitir — nunca como
+detecção de malware em si:
+
+- `session-cookie-replay-new-context` (20) e
+  `session-persists-after-password-reset` (14): sequestro e persistência
+  de sessão.
+- `credential-stuffing-known-breach` (18): credencial conhecida como
+  comprometida + rajada de falhas.
+- `infostealer-reexposure-no-rotation` (16): exposição repetida sem
+  rotação da credencial.
+- `third-party-credential-privileged-burst` (18): acesso de integração
+  com rajada privilegiada fora do padrão.
+
+Fora do escopo, deliberadamente: ransomware/extorsão, exploração de
+vulnerabilidades e comprometimento de pacotes de software (supply chain de
+dependências). São ameaças reais e graves, mas não são fraude de identidade
+nem sinais de um caso de verificação/login — entrariam como outro projeto,
+não como regra deste motor.
 
 ## Como os pesos foram derivados (e o que eles não são)
 
@@ -69,5 +102,6 @@ hipótese de sinal, nunca como conclusão.
   cometer fraude, forjar documento, gerar deepfake ou burlar verificação.
 - Sem promessa de detecção: uso real exige validação com dados próprios,
   medição de falso positivo/negativo e revisão humana.
-- Dados-fonte pertencem à Sumsub e foram obtidos de páginas públicas;
-  este projeto não é afiliado à Sumsub.
+- Dados-fonte Sumsub pertencem à Sumsub e foram obtidos de páginas
+  públicas; MITRE ATT&CK, CISA/FBI e o relatório do caso C&M são fontes
+  públicas citadas com link. Este projeto não é afiliado a nenhuma delas.

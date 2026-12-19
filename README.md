@@ -2,15 +2,18 @@
 
 Motor de regras e score de risco **explicável** por tipologia de fraude de
 identidade, construído a partir das tipologias e participações públicas dos
-relatórios da Sumsub. Recebe um caso sintético de verificação de identidade
+relatórios da Sumsub e, na camada de credenciais e sessões, de fontes
+públicas de defesa (MITRE ATT&CK, CISA/FBI e relatório público sobre os
+incidentes brasileiros de 2025 no setor financeiro). Recebe um caso sintético de verificação de identidade
 descrito por sinais e devolve score 0–100, faixa de risco, recomendação de
 revisão e a explicação regra a regra: qual tipologia cada sinal sugere, peso
 aplicado, evidência, explicações legítimas possíveis e fonte do peso.
 
 > **English summary:** An explainable, rule-based identity-fraud risk
 > scoring engine. Rules and weights are derived from the public typologies
-> and shares published in Sumsub's Identity Fraud Reports (facts cited with
-> attribution; no report text or graphics copied). Input is synthetic
+> and shares published in Sumsub's Identity Fraud Reports, plus a
+> credential/session layer grounded in public defensive sources (MITRE
+> ATT&CK, CISA/FBI; facts cited with attribution, no report text copied). Input is synthetic
 > identity-verification events described by signals; output is a 0–100
 > score, risk band, review recommendation, and a rule-by-rule explanation
 > with sources. Defensive and educational tool: heuristic weights, no
@@ -64,7 +67,7 @@ os guias KYC/AML — está em
 ## O que este repositório faz com isso
 
 Pega esse mapa de tipos de ataque e transforma em um programa simples e
-transparente: **19 regras** em YAML versionado
+transparente: **24 regras** em YAML versionado
 (`src/fraud_typology_risk_engine/rules.yaml`), cada uma citando tipologia,
 relatório, ano e URL. O motor recebe um caso inventado (sintético, nenhum
 dado real) descrito por sinais — idade de e-mail e telefone, falhas de
@@ -111,7 +114,27 @@ legítima serão reaproveitados em detecção sobre dados públicos brasileiros
   saque em minutos.
 - **Abuso de chargeback** (16%), **fraude de aplicação** (14%), **abuso de
   bônus / multi-conta** (iGaming) e **rede fraudulenta** (4% em 2024)
-  completam o mapa. O glossário completo, com exemplo de ataque e de
+  completam o mapa dos relatórios Sumsub.
+- **Sequestro de sessão / replay de cookie** (terceira parte) — infostealer
+  ou proxy de phishing copia o cookie de uma sessão já autenticada e o
+  atacante o reutiliza em outro dispositivo, sem senha e sem novo MFA.
+  Sinais: sessão reaparece sem evento de login, em dispositivo novo;
+  sessão antiga ativa após troca de senha (trocar a senha não revoga o
+  cookie copiado).
+- **Credential stuffing** (terceira parte) — pares usuário/senha de
+  vazamentos de outros serviços testados em massa, explorando reutilização
+  de senha. Sinais: credencial em corpus de vazamento conhecido + rajada
+  de falhas de login.
+- **Reexposição por infostealer** (terceira parte) — conta/dispositivo
+  aparece repetidamente em registros de exposição por malware ladrão de
+  credenciais e a senha não foi rotacionada; a reinfecção mantém o
+  material válido circulando.
+- **Abuso de credencial de terceiro/integração** (terceira parte) —
+  acesso legítimo de fornecedor ou integrador usado fora do padrão, como
+  nos incidentes brasileiros de 2025 em que credenciais de terceiros
+  moveram recursos pelo Pix sem quebrar a infraestrutura de pagamentos.
+  Sinal: acesso de integração executando rajada de transações
+  privilegiadas. O glossário completo, com exemplo de ataque e de
   detecção de cada tipologia, está em
   [docs/sinteses-sumsub.md](docs/sinteses-sumsub.md#2-glossário-das-tipologias).
 
@@ -170,7 +193,7 @@ Requer Python 3.10+ e PyYAML.
 
 ```bash
 pip install -e .            # ou: pip install pyyaml e use PYTHONPATH=src
-python examples/generate_examples.py   # gera 36 casos sintéticos (seed fixa)
+python examples/generate_examples.py   # gera 41 casos sintéticos (seed fixa)
 
 fraud-typology-risk-engine score examples/cases.json
 fraud-typology-risk-engine score examples/cases.csv --format json
@@ -217,7 +240,7 @@ src/fraud_typology_risk_engine/
   rules.yaml   # regras versionadas, cada uma com tipologia e fonte
   report.py    # relatório Markdown/JSON
   cli.py       # CLI (score, rules)
-examples/      # gerador determinístico + 36 casos sintéticos (JSON/CSV)
+examples/      # gerador determinístico + 41 casos sintéticos (JSON/CSV)
 tests/         # testes automatizados de regras, score e relatórios
 docs/          # sínteses dos relatórios, mapa de tipologias e fontes
 ```
@@ -242,11 +265,13 @@ docs/          # sínteses dos relatórios, mapa de tipologias e fontes
 - **Só dados sintéticos.** Nenhum dado pessoal real entra ou sai daqui; os
   exemplos são gerados com seed fixa. Dados sintéticos provam
   funcionamento, não eficácia contra fraudadores reais.
-- **Atribuição.** Fatos e números dos relatórios Sumsub são citados com
-  fonte, ano e link (ver [docs/sinteses-sumsub.md](docs/sinteses-sumsub.md)
-  e [docs/tipologias-e-fontes.md](docs/tipologias-e-fontes.md)); textos,
-  gráficos e imagens não são copiados. Dados-fonte pertencem à Sumsub e
-  vêm de páginas públicas. Este projeto não é afiliado à Sumsub.
+- **Atribuição.** Fatos e números são citados com fonte, ano e link (ver
+  [docs/sinteses-sumsub.md](docs/sinteses-sumsub.md) e
+  [docs/tipologias-e-fontes.md](docs/tipologias-e-fontes.md)); textos,
+  gráficos e imagens não são copiados. Os dados Sumsub vêm de páginas
+  públicas; a camada de credenciais e sessões se apoia em MITRE ATT&CK,
+  alerta público CISA/FBI e relatório público sobre o caso C&M Software.
+  Este projeto não é afiliado a nenhuma dessas organizações.
 - Sinais comportamentais fracos (horário, etapa da jornada) têm peso baixo e
   nunca devem decidir sozinhos — descrevem também trabalhador noturno e
   família dividindo rede. O relatório sempre lista explicações legítimas

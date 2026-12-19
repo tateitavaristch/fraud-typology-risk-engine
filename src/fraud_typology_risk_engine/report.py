@@ -27,8 +27,8 @@ def to_markdown(assessments: list[Assessment]) -> str:
         "",
         "> Score heurístico e explicável para triagem defensiva. Não é "
         "probabilidade de fraude nem veredito sobre uma pessoa. Pesos "
-        "derivados de participações públicas de tipologias nos relatórios "
-        "da Sumsub (fatos com atribuição; ver `docs/tipologias-e-fontes.md`).",
+        "derivados de tipologias documentadas em fontes públicas "
+        "(fatos com atribuição; ver `docs/tipologias-e-fontes.md`).",
         "",
     ]
     for assessment in assessments:
