@@ -7,7 +7,7 @@ e fonte pública do peso.
 
 Limites declarados: ferramenta defensiva e educacional. Os pesos são
 heurísticos, derivados de participações públicas de tipologias nos
-relatórios da Sumsub; o score NÃO é probabilidade de fraude e nunca deve
+relatórios públicos (Sumsub e fontes públicas de defesa); o score NÃO é probabilidade de fraude e nunca deve
 ser usado como veredito automático sobre uma pessoa.
 """
 

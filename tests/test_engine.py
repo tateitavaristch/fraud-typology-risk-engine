@@ -101,6 +101,42 @@ class TestRiskEngine(unittest.TestCase):
             typologies.update(hit.typology for hit in assessment.hits)
         self.assertGreaterEqual(len(typologies), 10)
 
+    def test_credential_session_layer_rules_fire(self):
+        cases = {
+            "session-cookie-replay-new-context": {
+                "session_replay_without_login": True, "new_device": True},
+            "session-persists-after-password-reset": {
+                "session_active_after_password_reset": True, "geo_mismatch": True},
+            "credential-stuffing-known-breach": {
+                "credential_known_compromised": True,
+                "failed_login_attempts_last_hour": 9},
+            "infostealer-reexposure-no-rotation": {
+                "infostealer_exposure_reports": 2,
+                "credential_not_rotated_since_exposure": True},
+            "third-party-credential-privileged-burst": {
+                "third_party_integration_access": True,
+                "privileged_transactions_last_hour": 25},
+        }
+        for rule_id, signals in cases.items():
+            with self.subTest(rule_id=rule_id):
+                result = self.engine.assess({**LEGITIMATE, **signals})
+                self.assertIn(rule_id, [hit.rule_id for hit in result.hits])
+
+    def test_credential_session_signals_need_combination(self):
+        # Sinal isolado não dispara: replay sem dispositivo novo, exposição
+        # única e acesso de terceiro sem rajada ficam abaixo do limiar.
+        for signals in (
+            {"session_replay_without_login": True},
+            {"infostealer_exposure_reports": 1,
+             "credential_not_rotated_since_exposure": True},
+            {"third_party_integration_access": True,
+             "privileged_transactions_last_hour": 2},
+            {"credential_known_compromised": True,
+             "failed_login_attempts_last_hour": 1},
+        ):
+            result = self.engine.assess({**LEGITIMATE, **signals})
+            self.assertEqual(result.hits, [])
+
     def test_reports_render(self):
         assessments = self.engine.assess_many([LEGITIMATE])
         self.assertIn("teste-legitimo", to_markdown(assessments))

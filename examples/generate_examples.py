@@ -1,7 +1,7 @@
 """Gera os casos sintéticos de exemplo (seed fixa, nenhum dado real).
 
 Uso: python examples/generate_examples.py
-Saídas: examples/cases.json (36 casos) e examples/cases.csv (mesmos casos).
+Saídas: examples/cases.json (41 casos) e examples/cases.csv (mesmos casos).
 """
 
 from __future__ import annotations
@@ -43,6 +43,14 @@ BASE = {
     "application_inconsistencies": 0,
     "remote_access_session": False,
     "document_reused_attempts": 1,
+    "session_replay_without_login": False,
+    "session_active_after_password_reset": False,
+    "credential_known_compromised": False,
+    "failed_login_attempts_last_hour": 0,
+    "infostealer_exposure_reports": 0,
+    "credential_not_rotated_since_exposure": False,
+    "third_party_integration_access": False,
+    "privileged_transactions_last_hour": 0,
 }
 
 # Cenários nomeados: cada um exercita tipologias documentadas nos relatórios.
@@ -81,6 +89,22 @@ SCENARIOS: list[tuple[str, dict]] = [
      {"email_age_days": 1, "phone_age_days": 1, "identity_data_inconsistencies": 2,
       "liveness_failures": 2, "face_match_score": 0.5,
       "document_ai_forgery_signals": 2, "account_age_days": 0, "hour": 5}),
+    ("sequestro-de-sessao", {"session_replay_without_login": True,
+                             "new_device": True, "geo_mismatch": True,
+                             "journey_stage": "transaction", "hour": 2}),
+    ("sessao-persiste-pos-reset", {"session_active_after_password_reset": True,
+                                   "geo_mismatch": True, "password_resets_last_day": 1,
+                                   "journey_stage": "transaction"}),
+    ("credential-stuffing", {"credential_known_compromised": True,
+                             "failed_login_attempts_last_hour": 14,
+                             "attempts_last_hour": 30, "journey_stage": "login"}),
+    ("reexposicao-infostealer", {"infostealer_exposure_reports": 3,
+                                 "credential_not_rotated_since_exposure": True,
+                                 "journey_stage": "login"}),
+    ("abuso-credencial-terceiro", {"third_party_integration_access": True,
+                                   "privileged_transactions_last_hour": 42,
+                                   "transactions_last_hour": 42,
+                                   "journey_stage": "transaction", "hour": 4}),
     ("ataque-combinado-ato-cartao",
      {"new_device": True, "password_resets_last_day": 2, "geo_mismatch": True,
       "small_transactions_last_hour": 8, "transactions_last_hour": 12,
