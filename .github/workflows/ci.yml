@@ -1,4 +1,3 @@
-```yaml
 name: CI
 
 on:
@@ -24,4 +23,3 @@ jobs:
         run: PYTHONPATH=src pytest -q
       - name: Smoke-test the CLI
         run: PYTHONPATH=src python -m fraud_typology_risk_engine score examples/cases.json --format json > /tmp/report.json
-```
